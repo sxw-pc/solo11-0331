@@ -1,0 +1,21 @@
+[
+  {"id":"demo-01","action":"create_channel","args":{"channel":"alerts","custodian":"vault","hot_window":5,"vault_window":15}},
+  {"id":"demo-02","action":"bind_transmitter","args":{"channel":"alerts","actor":"radio","custodian":"vault"}},
+  {"id":"demo-03","action":"create_cohort","args":{"channel":"alerts","cohort":"west","coordinator":"captain","start_seq":1}},
+  {"id":"demo-04","action":"enroll","args":{"channel":"alerts","cohort":"west","receiver":"roof","coordinator":"captain"}},
+  {"id":"demo-05","action":"seal","args":{"channel":"alerts","cohort":"west","coordinator":"captain"}},
+  {"id":"demo-06","action":"grant_repair","args":{"channel":"alerts","cohort":"west","receiver":"roof","actor":"medic","grant":"recover","custodian":"vault","expires":20,"vault_access":true}},
+  {"id":"demo-07","action":"grant_loss","args":{"channel":"alerts","cohort":"west","receiver":"roof","actor":"medic","grant":"waive","coordinator":"captain","expires":20}},
+  {"id":"demo-08","action":"send","args":{"channel":"alerts","actor":"radio","seq":1,"body":"frame-1"}},
+  {"id":"demo-09","action":"send","args":{"channel":"alerts","actor":"radio","seq":2,"body":"frame-2"}},
+  {"id":"demo-10","action":"send","args":{"channel":"alerts","actor":"radio","seq":3,"body":"frame-3"}},
+  {"id":"demo-11","action":"preserve","args":{"channel":"alerts","custodian":"vault","seq":1}},
+  {"id":"demo-12","action":"ack","args":{"channel":"alerts","cohort":"west","receiver":"roof","actor":"roof","seq":3,"fingerprint":"440e68a8b3aca022df79eb804c299ef13d51b91528b66329d5696757cd06474e"}},
+  {"id":"demo-13","action":"declare_loss","args":{"channel":"alerts","cohort":"west","receiver":"roof","actor":"medic","grant":"waive","artifact":"premature","sequences":[2]}},
+  {"id":"demo-14","action":"advance","args":{"tick":5}},
+  {"id":"demo-15","action":"repair","args":{"channel":"alerts","cohort":"west","receiver":"roof","actor":"medic","grant":"recover","artifact":"scope-test","sequences":[1,2]}},
+  {"id":"demo-16","action":"repair","args":{"channel":"alerts","cohort":"west","receiver":"roof","actor":"medic","grant":"recover","artifact":"selected","sequences":[1]}},
+  {"id":"demo-17","action":"ack","args":{"channel":"alerts","cohort":"west","receiver":"roof","actor":"roof","seq":1,"fingerprint":"aa0514391d8db848f6f83a97a3096db47bb0601e4a246a15840eb51350303ff8","artifact":"selected"}},
+  {"id":"demo-18","action":"declare_loss","args":{"channel":"alerts","cohort":"west","receiver":"roof","actor":"medic","grant":"waive","artifact":"loss-2","sequences":[2]}},
+  {"id":"demo-19","action":"advance","args":{"tick":15}}
+]
