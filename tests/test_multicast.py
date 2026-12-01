@@ -63,8 +63,13 @@ class SelectiveRepairs(MulticastScenario):
         self.assertEqual(repair['items'][0]['body'], {'reading': 1})
         self.assertEqual(self.view('cohorts')[0]['progress'], 0)
         loss = self.send('declare_loss', **self.loss, **(same_gap | {'artifact': 'declaration'}))
+        self.assertEqual(loss['status'], 'loss_drafted')
         self.assertNotIn('body', loss['items'][0])
-        self.assertEqual(loss['cohort_progress'], 2)
+        self.assertEqual(self.view('cohorts')[0]['progress'], 0)
+        self.send('record_endpoint', **self.co, receiver='roof', artifact='handover',
+                  endpoint='withdrawn', actor='medic')
+        closed = self.send('commit_loss', **self.loss, artifact='declaration', basis='factual')
+        self.assertEqual(closed['cohort_progress'], 2)
         self.assertEqual(self.ack(first, artifact='handover')['status'], 'already_declared_loss')
         self.assert_replay()
 
@@ -79,7 +84,10 @@ class SelectiveRepairs(MulticastScenario):
         recovery = self.send('repair', **self.repair, artifact='mixed', sequences=[1])
         self.assertEqual(recovery['status'], 'repair_emitted')
         self.ack(first, artifact='mixed')
-        self.assertEqual(self.send('declare_loss', **self.loss, artifact='lost', sequences=[2])['receiver_cursor'], 2)
+        drafted = self.send('declare_loss', **self.loss, artifact='lost', sequences=[2])
+        self.assertEqual(drafted['status'], 'loss_drafted')
+        committed = self.send('commit_loss', **self.loss, artifact='lost', basis='factual')
+        self.assertEqual(committed['receiver_cursor'], 2)
         self.assertEqual(self.ack(second)['status'], 'already_declared_loss')
         self.assert_replay()
 

@@ -17,5 +17,6 @@
   {"id":"demo-16","action":"repair","args":{"channel":"alerts","cohort":"west","receiver":"roof","actor":"medic","grant":"recover","artifact":"selected","sequences":[1]}},
   {"id":"demo-17","action":"ack","args":{"channel":"alerts","cohort":"west","receiver":"roof","actor":"roof","seq":1,"fingerprint":"aa0514391d8db848f6f83a97a3096db47bb0601e4a246a15840eb51350303ff8","artifact":"selected"}},
   {"id":"demo-18","action":"declare_loss","args":{"channel":"alerts","cohort":"west","receiver":"roof","actor":"medic","grant":"waive","artifact":"loss-2","sequences":[2]}},
-  {"id":"demo-19","action":"advance","args":{"tick":15}}
+  {"id":"demo-19","action":"commit_loss","args":{"channel":"alerts","cohort":"west","receiver":"roof","actor":"medic","grant":"waive","artifact":"loss-2","basis":"factual"}},
+  {"id":"demo-20","action":"advance","args":{"tick":15}}
 ]

@@ -12,6 +12,10 @@ PROJECTIONS = (
     'loss_grants',
     'artifacts',
     'artifact_items',
+    'artifact_endpoints',
+    'loss_drafts',
+    'receiver_consents',
+    'waiver_licenses',
 )
 
 SCHEMA = '''
@@ -63,7 +67,7 @@ CREATE TABLE IF NOT EXISTS members (
 );
 CREATE TABLE IF NOT EXISTS coverage (
  channel TEXT NOT NULL, cohort TEXT NOT NULL, receiver TEXT NOT NULL, seq INTEGER NOT NULL,
- state TEXT NOT NULL, decided_at INTEGER NOT NULL, source TEXT NOT NULL,
+ state TEXT NOT NULL, decided_at INTEGER NOT NULL, source TEXT NOT NULL, basis TEXT NOT NULL,
  PRIMARY KEY(channel,cohort,receiver,seq), FOREIGN KEY(channel,seq) REFERENCES frames(channel,seq),
  FOREIGN KEY(channel,cohort,receiver) REFERENCES members(channel,cohort,receiver)
 );
@@ -84,6 +88,25 @@ CREATE TABLE IF NOT EXISTS artifacts (
 CREATE TABLE IF NOT EXISTS artifact_items (
  artifact TEXT REFERENCES artifacts(artifact), seq INTEGER NOT NULL, source TEXT NOT NULL,
  fingerprint TEXT NOT NULL, body TEXT, PRIMARY KEY(artifact,seq)
+);
+CREATE TABLE IF NOT EXISTS artifact_endpoints (
+ artifact TEXT PRIMARY KEY REFERENCES artifacts(artifact),
+ endpoint TEXT NOT NULL, actor TEXT NOT NULL, recorded INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS loss_drafts (
+ artifact TEXT PRIMARY KEY REFERENCES artifacts(artifact),
+ channel TEXT NOT NULL, cohort TEXT NOT NULL, receiver TEXT NOT NULL,
+ repair_round INTEGER NOT NULL, created INTEGER NOT NULL,
+ state TEXT NOT NULL, basis TEXT, decided INTEGER
+);
+CREATE TABLE IF NOT EXISTS receiver_consents (
+ draft TEXT PRIMARY KEY REFERENCES loss_drafts(artifact),
+ receiver TEXT NOT NULL, recorded INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS waiver_licenses (
+ license_id TEXT PRIMARY KEY, channel TEXT NOT NULL, cohort TEXT NOT NULL, receiver TEXT NOT NULL,
+ coordinator TEXT NOT NULL, quota INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0, expires INTEGER NOT NULL,
+ FOREIGN KEY(channel,cohort,receiver) REFERENCES members(channel,cohort,receiver)
 );
 
 '''

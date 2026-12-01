@@ -77,23 +77,49 @@ def recompute(db, key):
     return {'receiver_cursor': cursor, 'cohort_progress': group}
 
 
+def expire_loss_drafts(db, key):
+    db.execute("UPDATE loss_drafts SET state='stale' "
+               'WHERE channel=? AND cohort=? AND receiver=? AND state=?', (*key, 'pending'))
+
+
+def repair_evidence(db, key, artifact, seq):
+    return one(db, 'SELECT 1 FROM artifacts a JOIN artifact_items i USING(artifact) '
+                   'WHERE a.artifact=? AND a.channel=? AND a.cohort=? AND a.receiver=? AND i.seq=? AND a.kind=?',
+               (artifact, *key, seq, 'repair'))
+
+
+def observe_arrival(db, key, artifact, tick):
+    if one(db, 'SELECT 1 FROM artifact_endpoints WHERE artifact=?', (artifact,)) is not None:
+        return False
+    db.execute('INSERT INTO artifact_endpoints VALUES (?,?,?,?)', (artifact, 'received', key[2], tick))
+    return True
+
+
 def ack(db, args):
     cohort, key = scope(db, args)
     require(args.get('actor') == key[2], 'receiver_required')
     seq = integer(args.get('seq'), 'seq', cohort['start_seq'])
     frame = frame_for(db, key[0], seq)
     require(frame['fingerprint'] == args.get('fingerprint'), 'receipt_digest_mismatch', seq=seq)
-    before = coverage_row(db, key, seq)
-    if before:
-        require(before['state'] == 'received', 'already_declared_loss', seq=seq)
-        return {'status': 'receipt_duplicate', 'seq': seq, **recompute(db, key)}
     artifact = args.get('artifact')
     if artifact is not None:
         artifact = identifier(artifact, 'artifact')
-        item = one(db, 'SELECT 1 FROM artifacts a JOIN artifact_items i USING(artifact) '
-                       'WHERE a.artifact=? AND a.channel=? AND a.cohort=? AND a.receiver=? AND i.seq=? AND a.kind=?',
-                   (artifact, *key, seq, 'repair'))
-        require(item is not None, 'repair_evidence_mismatch', seq=seq)
-    db.execute('INSERT INTO coverage VALUES (?,?,?,?,?,?,?)', (*key, seq, 'received', clock(db), artifact or 'direct'))
+        require(repair_evidence(db, key, artifact, seq) is not None, 'repair_evidence_mismatch', seq=seq)
+    before = coverage_row(db, key, seq)
+    tick = clock(db)
+    if before:
+        if before['state'] == 'received':
+            return {'status': 'receipt_duplicate', 'seq': seq, **recompute(db, key)}
+        # The gap was already closed as a loss. A physical arrival now only
+        # leaves an endpoint observation; it must not rewrite the closed
+        # coverage or push the watermark again.
+        observed = artifact is not None and observe_arrival(db, key, artifact, tick)
+        require(observed, 'already_declared_loss', seq=seq)
+        return {'status': 'arrival_observed', 'seq': seq, 'artifact': artifact}
+    db.execute('INSERT INTO coverage VALUES (?,?,?,?,?,?,?,?)',
+               (*key, seq, 'received', tick, artifact or 'direct', 'ack'))
+    if artifact is not None:
+        observe_arrival(db, key, artifact, tick)
+    expire_loss_drafts(db, key)
     return {'status': 'receipt_accepted', 'seq': seq, **recompute(db, key)}
 

@@ -17,5 +17,9 @@ HANDLERS = {
     'revoke_artifact_grant': artifacts.revoke,
     'repair': partial(artifacts.deliver, kind='repair'),
     'declare_loss': partial(artifacts.deliver, kind='loss'),
+    'commit_loss': artifacts.commit,
+    'record_endpoint': artifacts.record_endpoint,
+    'record_consent': artifacts.record_consent,
+    'issue_waiver_license': artifacts.issue_license,
 }
 
